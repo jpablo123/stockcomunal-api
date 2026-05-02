@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  VECINO
+}
+
+enum EstadoHerramienta {
+  DISPONIBLE
+  EN_PRESTAMO
+  EN_MANTENIMIENTO
+  DANIADA
+}
+
+enum EstadoPrestamo {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  PENDIENTE_DEVOLUCION
+  DEVUELTO
+}
+
+model User {
+  id               String     @id @default(uuid())
+  email            String     @unique
+  name             String
+  password         String
+  role             Role       @default(VECINO)
+  resetToken       String?    @unique
+  resetTokenExpiry DateTime?
+  createdAt        DateTime   @default(now())
+  prestamos        Prestamo[]
+
+  @@index([email])
+}
+
+model Herramienta {
+  id          String            @id @default(uuid())
+  nombre      String
+  tipo        String
+  estado      EstadoHerramienta @default(DISPONIBLE)
+  disponible  Boolean           @default(true)
+  descripcion String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  prestamos   Prestamo[]
+
+  @@index([tipo])
+  @@index([disponible])
+}
+
+model Prestamo {
+  id              String         @id @default(uuid())
+  herramientaId   String
+  vecinoId        String
+  estado          EstadoPrestamo @default(PENDIENTE)
+  fechaPrestamo   DateTime?
+  fechaDevolucion DateTime?
+  notas           String?
+  notasDevolucion String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  herramienta     Herramienta    @relation(fields: [herramientaId], references: [id])
+  vecino          User           @relation(fields: [vecinoId], references: [id])
+
+  @@index([herramientaId])
+  @@index([vecinoId])
+  @@index([estado])
+}
